@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <material name="frame"><color rgba="0.74 0.13 0.08 1"/></material>
+  <material name="metal"><color rgba="0.55 0.58 0.62 1"/></material>
+  <material name="rubber"><color rgba="0.09 0.09 0.09 1"/></material>
+
+  <xacro:macro name="part" params="file color xyz:='0 0 0'">
+    <visual>
+      <origin xyz="${xyz}"/>
+      <geometry><mesh filename="package://basic_robot/meshes/${file}.dae"/></geometry>
+      <material name="${color}"/>
+    </visual>
+  </xacro:macro>
+
+  <link name="base_link"/>
+  <joint name="top_chassis_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="top_chassis_link"/>
+    <origin xyz="0 0 0.0145"/>
+  </joint>
+  <link name="top_chassis_link">
+    <xacro:part file="bases/top_chassis_with_standoffs" color="metal"/>
+    <collision>
+      <origin xyz="0 0 0.00364"/>
+      <geometry><box size="0.38 0.12 0.032"/></geometry>
+    </collision>
+    <xacro:inertial_box mass="0.35" length="0.38" width="0.12" height="0.032">
+      <origin xyz="0 0 0.00364"/>
+    </xacro:inertial_box>
+  </link>
+
+  <xacro:macro name="section" params="name file x h">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}_link"/>
+      <origin xyz="${x} 0 -0.02"/>
+    </joint>
+    <link name="${name}_link">
+      <xacro:part file="bases/${file}" color="frame"/>
+      <collision>
+        <origin xyz="0 0 ${0.02-h/2}"/>
+        <geometry><box size="0.07 0.12 ${h}"/></geometry>
+      </collision>
+      <xacro:inertial_box mass="0.2" length="0.07" width="0.12" height="${h}">
+        <origin xyz="0 0 ${0.02-h/2}"/>
+      </xacro:inertial_box>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="wheel" params="axle side sign">
+    <xacro:property name="prefix" value="${axle}_${side}"/>
+    <joint name="${prefix}_motor_asm_joint" type="fixed">
+      <parent link="${axle}_link"/>
+      <child link="${prefix}_motor_asm_link"/>
+      <origin xyz="0 ${sign*0.03} -0.01"/>
+    </joint>
+    <link name="${prefix}_motor_asm_link">
+      <xacro:part file="bases/${side}_motor_asm" color="rubber"/>
+      <collision>
+        <origin xyz="0 ${sign*0.04} 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder length="0.02" radius="0.016"/></geometry>
+      </collision>
+      <xacro:inertial_cylinder mass="0.1" length="0.05" radius="0.016">
+        <origin xyz="0 ${sign*0.025} 0" rpy="${pi/2} 0 0"/>
+      </xacro:inertial_cylinder>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="${prefix}_motor_asm_link"/>
+      <child link="${prefix}_wheel_link"/>
+      <origin xyz="0 ${sign*0.09} 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.02"/>
+    </joint>
+    <link name="${prefix}_wheel_link">
+      <xacro:part file="wheels/${side}_wheel_tyre" color="rubber"/>
+      <xacro:part file="wheels/${side}_wheel_rim" color="frame"/>
+      <xacro:part file="wheels/${side}_wheel_adapter" color="metal"/>
+      <collision>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder length="0.062" radius="0.062"/></geometry>
+      </collision>
+      <xacro:inertial_cylinder mass="0.19" length="0.062" radius="0.062">
+        <origin rpy="${pi/2} 0 0"/>
+      </xacro:inertial_cylinder>
+    </link>
+    <gazebo reference="${prefix}_wheel_link">
+      <mu1>0.8</mu1>
+      <mu2>0.45</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:macro name="axle" params="name x file h">
+    <xacro:section name="${name}" x="${x}" file="${file}" h="${h}"/>
+    <xacro:wheel axle="${name}" side="left" sign="1"/>
+    <xacro:wheel axle="${name}" side="right" sign="-1"/>
+  </xacro:macro>
+
+  <xacro:section name="front_small_chassis" file="small_chassis_with_frame_connector" x="0.075" h="0.04"/>
+  <xacro:section name="rear_small_chassis" file="small_chassis_with_frame_connector" x="-0.075" h="0.04"/>
+  <xacro:axle name="front" x="0.15" file="wheel_chassis_short" h="0.04"/>
+  <xacro:axle name="mid" x="0" file="wheel_chassis_long" h="0.05"/>
+  <xacro:axle name="rear" x="-0.15" file="wheel_chassis_short" h="0.04"/>
+</robot>

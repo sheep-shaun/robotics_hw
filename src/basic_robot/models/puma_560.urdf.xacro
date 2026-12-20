@@ -1,0 +1,155 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="s" value="0.30"/>
+  <xacro:property name="d_1" value="${0.6718*s}"/>
+  <xacro:property name="d_2" value="${0.1501*s}"/>
+  <xacro:property name="a_2" value="${0.4318*s}"/>
+  <xacro:property name="a_3" value="${0.0406*s}"/>
+  <xacro:property name="d_4" value="${0.4331*s}"/>
+  <xacro:property name="d_6" value="${0.0558*s}"/>
+  <xacro:property name="wrist" value="${0.071*s}"/>
+  <xacro:property name="scale" value="${0.0254*s}"/>
+
+  <material name="blue"><color rgba="0.08 0.32 0.62 1"/></material>
+  <material name="orange"><color rgba="1 0.46 0.06 1"/></material>
+
+  <xacro:macro name="puma_visual" params="n color xyz:='0 0 0' rpy:='0 0 0'">
+    <visual>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry>
+        <mesh filename="package://basic_robot/meshes/puma_link${n}.stl" scale="${scale} ${scale} ${scale}"/>
+      </geometry>
+      <material name="${color}"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="drive" params="n xyz rpy axis:='0 0 1' limit:=${pi/2}">
+    <joint name="j${n}" type="revolute">
+      <parent link="link${n}"/>
+      <child link="link${n+1}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${-limit}" upper="${limit}" effort="2" velocity="1"/>
+    </joint>
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>j${n}</joint_name>
+        <topic>/arm/j${n}</topic>
+        <use_velocity_commands>true</use_velocity_commands>
+        <cmd_max>0.8</cmd_max>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+
+  <joint name="plate_joint" type="fixed">
+    <parent link="top_chassis_link"/>
+    <child link="plate"/>
+    <origin xyz="0 0 0.02164"/>
+  </joint>
+  <link name="plate">
+    <visual>
+      <geometry><box size="0.14 0.14 0.004"/></geometry>
+      <material name="metal"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.14 0.14 0.004"/></geometry>
+    </collision>
+    <xacro:inertial_box mass="0.212" length="0.14" width="0.14" height="0.004">
+      <origin xyz="0 0 0"/>
+    </xacro:inertial_box>
+  </link>
+  <joint name="puma_mount" type="fixed">
+    <parent link="plate"/>
+    <child link="link1"/>
+    <origin xyz="0 0 0.002"/>
+  </joint>
+  <link name="link1">
+    <xacro:puma_visual n="1" color="blue" rpy="0 0 ${pi/2}"/>
+    <collision>
+      <origin xyz="0 0 ${0.026*s}"/>
+      <geometry><cylinder radius="${0.20*s}" length="${0.052*s}"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 ${0.321*s}"/>
+      <geometry><cylinder radius="${0.08*s}" length="${0.538*s}"/></geometry>
+    </collision>
+    <xacro:inertial_cylinder mass="${8*s**3}" length="${0.59*s}" radius="${0.08*s}">
+      <origin xyz="0 0 ${0.295*s}"/>
+    </xacro:inertial_cylinder>
+  </link>
+
+  <xacro:drive n="1" xyz="0 0 ${d_1}" rpy="${pi/2} 0 0" axis="0 1 0" limit="${pi}"/>
+  <link name="link2">
+    <xacro:puma_visual n="2" color="orange" xyz="0 0 ${-0.1*s}"/>
+    <collision>
+      <origin xyz="0 0 ${0.035*s}"/>
+      <geometry><cylinder radius="${0.07*s}" length="${0.25*s}"/></geometry>
+    </collision>
+    <xacro:inertial_cylinder mass="${4.5*s**3}" length="${0.25*s}" radius="${0.07*s}">
+      <origin xyz="0 0 ${0.035*s}"/>
+    </xacro:inertial_cylinder>
+  </link>
+
+  <xacro:drive n="2" xyz="0 0 ${d_2}" rpy="0 0 0"/>
+  <link name="link3">
+    <xacro:puma_visual n="3" color="metal" xyz="0 0 ${0.0435*s}"/>
+    <collision>
+      <origin xyz="${-0.065*s} 0 ${0.09*s}"/>
+      <geometry><cylinder radius="${0.15*s}" length="${0.12*s}"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="${0.29*s} 0 ${0.09*s}"/>
+      <geometry><box size="${0.40*s} ${0.14*s} ${0.1*s}"/></geometry>
+    </collision>
+    <xacro:inertial_box mass="${2.5*s**3}" length="${0.66*s}" width="${0.18*s}" height="${0.12*s}">
+      <origin xyz="${0.11*s} 0 ${0.09*s}"/>
+    </xacro:inertial_box>
+  </link>
+
+  <xacro:drive n="3" xyz="${a_2} 0 ${a_3}" rpy="0 0 ${-pi/2}"/>
+  <link name="link4">
+    <xacro:puma_visual n="4" color="blue" xyz="0 0 ${-a_3}"/>
+    <collision>
+      <origin xyz="${0.11*s} 0 ${-a_3}"/>
+      <geometry><box size="${0.5*s} ${0.12*s} ${0.06*s}"/></geometry>
+    </collision>
+    <xacro:inertial_box mass="${2.5*s**3}" length="${0.5*s}" width="${0.12*s}" height="${0.06*s}">
+      <origin xyz="${0.11*s} 0 ${-a_3}"/>
+    </xacro:inertial_box>
+  </link>
+
+  <xacro:drive n="4" xyz="${d_4-wrist} 0 ${-a_3}" rpy="${pi/2} 0 ${pi/2}"/>
+  <link name="link5">
+    <xacro:puma_visual n="5" color="orange" rpy="0 0 ${pi/2}"/>
+    <collision>
+      <origin xyz="0 0 ${0.021*s}"/>
+      <geometry><cylinder radius="${0.043*s}" length="${0.042*s}"/></geometry>
+    </collision>
+    <xacro:inertial_cylinder mass="${0.6*s**3}" length="${0.1*s}" radius="${0.043*s}">
+      <origin xyz="0 0 ${0.05*s}"/>
+    </xacro:inertial_cylinder>
+  </link>
+
+  <xacro:drive n="5" xyz="0 0 ${wrist}" rpy="${pi/2} 0 0"/>
+  <link name="link6">
+    <xacro:puma_visual n="6" color="metal" rpy="${pi} 0 ${pi/2}"/>
+    <collision>
+      <geometry><sphere radius="${0.028*s}"/></geometry>
+    </collision>
+    <xacro:inertial_sphere mass="${0.3*s**3}" radius="${0.028*s}">
+      <origin xyz="0 0 0"/>
+    </xacro:inertial_sphere>
+  </link>
+
+  <xacro:drive n="6" xyz="0 ${d_6} 0" rpy="${-pi/2} 0 0"/>
+  <link name="link7">
+    <xacro:puma_visual n="7" color="blue" xyz="0 0 ${-0.01*s}"/>
+    <collision>
+      <origin xyz="0 0 ${-0.005*s}"/>
+      <geometry><cylinder radius="${0.0254*s}" length="${0.01*s}"/></geometry>
+    </collision>
+    <xacro:inertial_cylinder mass="${0.1*s**3}" length="${0.01*s}" radius="${0.0254*s}">
+      <origin xyz="0 0 ${-0.005*s}"/>
+    </xacro:inertial_cylinder>
+  </link>
+</robot>
